@@ -1,4 +1,4 @@
-# Studio Glow — versão Flask + SQLite
+# Beatriz Silva — agenda online (Flask + SQLite)
 
 Sistema com backend real: os pedidos feitos pelas clientes são gravados no servidor; o painel administrativo lista os mesmos pedidos; confirmar/cancelar atualiza o estado no servidor; ao confirmar, o painel abre o WhatsApp da cliente com uma mensagem pronta para envio manual.
 
@@ -52,7 +52,7 @@ A senha é armazenada no banco somente como hash seguro, não em texto puro. Par
 3. Ao confirmar, o backend muda o status para `confirmed` e o horário fica indisponível. Em seguida, o navegador do painel abre o WhatsApp da cliente com texto pronto; a responsável só precisa apertar Enviar.
 4. Ao cancelar ou recusar, o status muda e o horário é liberado.
 
-O primeiro pedido também oferece um link para abrir o WhatsApp do Studio Glow com os dados da solicitação, mas o registro já foi gravado no servidor antes disso.
+O primeiro pedido também oferece um link para abrir o WhatsApp do Beatriz Silva com os dados da solicitação, mas o registro já foi gravado no servidor antes disso.
 
 ## Observações
 
