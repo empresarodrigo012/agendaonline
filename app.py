@@ -167,7 +167,7 @@ def create_booking():
             bid=cur.lastrowid
             booking={'id':bid,'name':name,'phone':phone,'service_name':service['name'],'date':day.isoformat(),'start':data['start'],'end':end,'price_cents':service['price_cents']}
     except sqlite3.IntegrityError: return jsonify(error='Não foi possível registrar. Atualize os horários e tente novamente.'),409
-    msg=f"Olá! Gostaria de solicitar um agendamento no Studio Glow.\n\nNome: {name}\nTelefone: {phone}\nServiço: {booking['service_name']}\nData: {day.strftime('%d/%m/%Y')}\nHorário: {booking['start']}\n\nAguardo a confirmação."
+    msg=f"Olá! Gostaria de solicitar um agendamento no Beatriz Silva.\n\nNome: {name}\nTelefone: {phone}\nServiço: {booking['service_name']}\nData: {day.strftime('%d/%m/%Y')}\nHorário: {booking['start']}\n\nAguardo a confirmação."
     wa=f"https://wa.me/{BUSINESS_WHATSAPP}?text={quote(msg)}"
     return jsonify(ok=True,booking=booking,whatsapp_url=wa)
 
@@ -206,9 +206,9 @@ def decide_booking(booking_id):
             db.execute('UPDATE bookings SET status=?,expires_at=NULL,decided_at=CURRENT_TIMESTAMP,decided_by=?,updated_at=CURRENT_TIMESTAMP WHERE id=?',(new_status,session['admin_id'],booking_id))
         b=dict(row)
     if action=='confirm':
-        msg=f"Olá, {b['client_name']}! 💗\nSeu horário no Studio Glow foi confirmado!\n\nServiço: {b['service_name_snapshot']}\nData: {datetime.strptime(b['appointment_date'],'%Y-%m-%d').strftime('%d/%m/%Y')}\nHorário: {b['start_time']}\nValor: R$ {b['price_cents_snapshot']/100:.2f}\n\nAgradecemos pela preferência!"
+        msg=f"Olá, {b['client_name']}! 💗\nSeu horário no Beatriz Silva foi confirmado!\n\nServiço: {b['service_name_snapshot']}\nData: {datetime.strptime(b['appointment_date'],'%Y-%m-%d').strftime('%d/%m/%Y')}\nHorário: {b['start_time']}\nValor: R$ {b['price_cents_snapshot']/100:.2f}\n\nAgradecemos pela preferência!"
     else:
-        msg=f"Olá, {b['client_name']}! Sobre sua solicitação no Studio Glow para {datetime.strptime(b['appointment_date'],'%Y-%m-%d').strftime('%d/%m/%Y')} às {b['start_time']}: infelizmente não foi possível manter esse horário. Entre em contato para escolher outra opção."
+        msg=f"Olá, {b['client_name']}! Sobre sua solicitação no Beatriz Silva para {datetime.strptime(b['appointment_date'],'%Y-%m-%d').strftime('%d/%m/%Y')} às {b['start_time']}: infelizmente não foi possível manter esse horário. Entre em contato para escolher outra opção."
     return jsonify(ok=True,status=('confirmed' if action=='confirm' else 'cancelled' if action=='cancel' else 'rejected'),whatsapp_url=f"https://wa.me/55{b['client_phone']}?text={quote(msg)}")
 
 @app.get('/api/admin/services')
