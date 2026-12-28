@@ -1,15 +1,75 @@
-const $ = s => document.querySelector(s);
-let services=[], chosen=null;
-const money=c=>(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-const fmtDate=d=>new Date(d+'T12:00:00').toLocaleDateString('pt-BR');
-async function api(url,opts={}){const token=document.querySelector('meta[name=csrf-token]')?.content||'';const r=await fetch(url,{...opts,headers:{'Content-Type':'application/json','X-CSRF-Token':token,...(opts.headers||{})}});const j=await r.json();if(!r.ok)throw new Error(j.error||'Não foi possível concluir.');return j;}
-function renderServices(){const active=services;$('#svcGrid').innerHTML=active.map(s=>`<article class="card svc"><h3>${esc(s.name)}</h3><p>${esc(s.description||'')}</p><div class="meta"><strong>${money(s.price_cents)}</strong><span>${s.duration_minutes} min</span></div><button class="btn ghost" data-id="${s.id}" type="button">Escolher</button></article>`).join('')||'<p class="muted">Nenhum serviço disponível no momento.</p>';$('#fService').innerHTML='<option value="">Selecione…</option>'+active.map(s=>`<option value="${s.id}">${esc(s.name)} · ${money(s.price_cents)}</option>`).join('');}
-function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-async function renderSlots(){chosen=null;const id=$('#fService').value,d=$('#fDate').value;if(!id||!d){$('#slots').textContent='Escolha o serviço e a data.';return;}$('#slots').textContent='Buscando horários…';try{const x=await api(`/api/slots?service_id=${encodeURIComponent(id)}&date=${encodeURIComponent(d)}`);$('#slots').innerHTML=x.slots.length?x.slots.map(t=>`<button type="button" class="slot" aria-pressed="false" data-time="${t}">${t}</button>`).join(''):'<p class="muted">Não há horários disponíveis nesta data.</p>';}catch(e){$('#slots').textContent=e.message;}}
-$('#svcGrid').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b){$('#fService').value=b.dataset.id;renderSlots();$('#agendar').scrollIntoView({behavior:'smooth'});}});
-$('#fService').addEventListener('change',renderSlots);$('#fDate').addEventListener('change',renderSlots);
-$('#slots').addEventListener('click',e=>{const b=e.target.closest('[data-time]');if(!b)return;document.querySelectorAll('.slot').forEach(x=>x.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed','true');chosen=b.dataset.time;});
-$('#bookForm').addEventListener('submit',async e=>{e.preventDefault();$('#formErr').textContent='';const name=$('#fName').value.trim(),phone=$('#fPhone').value.replace(/\D/g,'');if(!chosen)return $('#formErr').textContent='Escolha um horário disponível.';if(name.length<5||phone.length<10||phone.length>11)return $('#formErr').textContent='Informe nome completo e telefone com DDD.';const btn=e.submitter;btn.disabled=true;btn.textContent='Registrando…';try{const r=await api('/api/bookings',{method:'POST',body:JSON.stringify({service_id:$('#fService').value,date:$('#fDate').value,start:chosen,name,phone})});$('#confirm').hidden=false;$('#confirm').innerHTML=`<h3 class="ok">Solicitação registrada!</h3><p>Seu pedido foi enviado ao Beatriz Silva e está aguardando confirmação.</p><p><b>Código:</b> ${r.booking.id}<br><b>Serviço:</b> ${esc(r.booking.service_name)}<br><b>Data:</b> ${fmtDate(r.booking.date)}<br><b>Horário:</b> ${r.booking.start}</p><a class="btn" href="${r.whatsapp_url}" target="_blank" rel="noopener">Enviar solicitação pelo WhatsApp</a>`;$('#bookForm').reset();chosen=null;await renderSlots();}catch(err){$('#formErr').textContent=err.message;await renderSlots();}finally{btn.disabled=false;btn.textContent='Solicitar agendamento';}});
-const today=new Date();$('#fDate').min=`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
-$('#fPhone').addEventListener('input',e=>{const d=e.target.value.replace(/\D/g,'').slice(0,11);e.target.value=d.length>6?`(${d.slice(0,2)}) ${d.slice(2,-4)}-${d.slice(-4)}`:d.length>2?`(${d.slice(0,2)}) ${d.slice(2)}`:d;});
-(async()=>{try{const x=await api('/api/public-data');services=x.services;renderServices();if(!x.agenda_open){$('#bookForm').hidden=true;$('#closedNotice').hidden=false;$('#closedNotice').textContent=x.closed_message;} }catch(e){$('#formErr').textContent=e.message;}})();
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <meta name="theme-color" content="#f7f1ff">
+  <meta name="description" content="Agende seu horário de maquiagem com Beatriz Silva.">
+  <title>Beatriz Silva | Maquiagem e Elegância</title>
+  <link rel="stylesheet" href="{{ url_for('static',filename='css/style.css') }}">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/" aria-label="Beatriz Silva - página inicial">
+    <img src="{{ url_for('static', filename='img/logo-beatriz-silva.png') }}" alt="Beatriz Silva — Maquiagem e Elegância">
+  </a>
+  <nav>
+    <a href="#servicos">Serviços</a>
+    <a href="#agendar">Agendar</a>
+    <a href="/admin">Área administrativa</a>
+  </nav>
+</header>
+
+<section class="hero">
+  <div class="hero-copy">
+    <span class="eyebrow">MAQUIAGEM & ELEGÂNCIA</span>
+    <h1>Realce sua beleza em cada ocasião.</h1>
+    <p>Um atendimento pensado para você se sentir confiante, especial e ainda mais bonita. Escolha seu serviço e encontre o melhor horário.</p>
+    <a class="btn" href="#agendar">Agendar meu horário</a>
+  </div>
+  <div class="hero-photo-wrap">
+    <div class="hero-photo-frame">
+      <img class="hero-photo" src="{{ url_for('static', filename='img/beatriz-silva.webp') }}" alt="Beatriz Silva, maquiadora">
+    </div>
+    <span class="photo-caption">Beatriz Silva · Makeup artist</span>
+  </div>
+</section>
+
+<main>
+  <section id="servicos">
+    <div class="section-heading">
+      <span class="eyebrow">CUIDADO EM CADA DETALHE</span>
+      <h2>Serviços</h2>
+      <p>Confira as opções disponíveis e escolha a que combina com seu momento.</p>
+    </div>
+    <div id="svcGrid" class="grid"><p class="muted">Carregando serviços…</p></div>
+  </section>
+
+  <section id="agendar" class="booking-section">
+    <div class="section-heading">
+      <span class="eyebrow">SEU MOMENTO ESPECIAL</span>
+      <h2>Agende seu horário</h2>
+      <p>Selecione o serviço, a data e um dos horários disponíveis.</p>
+    </div>
+    <div id="closedNotice" class="card" hidden></div>
+    <form id="bookForm" class="card booking-card" novalidate>
+      <label>Serviço<select id="fService" required><option value="">Carregando…</option></select></label>
+      <label>Data<input type="date" id="fDate" required></label>
+      <div><span class="lbl">Horários disponíveis</span><div id="slots" class="slots"><p class="muted">Escolha o serviço e a data.</p></div></div>
+      <label>Nome completo<input id="fName" maxlength="120" autocomplete="name" required></label>
+      <label>Telefone com DDD<input id="fPhone" inputmode="tel" maxlength="16" placeholder="(00) 00000-0000" required></label>
+      <p id="formErr" class="err" role="alert"></p>
+      <button class="btn" type="submit">Solicitar agendamento</button>
+      <p class="muted small">Sua solicitação ficará aguardando a confirmação de Beatriz Silva.</p>
+    </form>
+    <div id="confirm" class="card conf" hidden></div>
+  </section>
+</main>
+<footer>
+  <img src="{{ url_for('static', filename='img/logo-beatriz-silva.png') }}" alt="" class="footer-logo">
+  <span>Beatriz Silva · Maquiagem e Elegância</span>
+</footer>
+<script src="{{ url_for('static',filename='js/public.js') }}" defer></script>
+</body>
+</html>
