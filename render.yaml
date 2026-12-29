@@ -17,3 +17,5 @@ services:
         value: '5575988930919'
       - key: COOKIE_SECURE
         value: '1'
+      - key: DATABASE_URL
+        sync: false
